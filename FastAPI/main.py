@@ -1,8 +1,9 @@
-from fastapi import FastAPI
+from fastapi import FastAPI,Response,status
 from fastapi.params import Body 
 from pydantic import BaseModel 
 from typing import Optional 
 from random import randrange
+
 
 app = FastAPI()
 
@@ -13,7 +14,12 @@ class Post(BaseModel):
     rating: Optional[int] = None 
 
 my_posts = [{"title":"title of post 1", "content":"content of post 1", "id": 1},
-            {"title":"favorite foods","content":"I have pizza","id":2}]
+            {"title":"favorite foods","content":"I have pizza","id":2}] 
+
+def find_post(id):
+    for p in my_posts:
+        if p["id"] == id:
+            return p
 
 @app.get("/")
 def root():
@@ -30,6 +36,21 @@ def create_posts(post:Post):
     my_posts.append(post.dict())
     return {"data":post_dict} 
 
+@app.get("/posts/latest")
+def get_latest_post():
+    post = my_posts[len(my_posts) - 1]
+    return {"detail": post}    
+@app.get("/posts/{id}")
+def get_post(id : int, response:Response):
     
+    post = find_post(id)
+    if not post:
+        response.status_code = status.HTTP_404_NOT_FOUND 
+        return {"message":f"post with id:{id} was not found"}
+    
+    return {"post_detail" : post}
+
+ 
+  
 #uvicorn main:app --host 0.0.0.0 --port 8000 --reload  run for sever
 
